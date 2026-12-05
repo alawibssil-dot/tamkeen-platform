@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة تمكين - بوابة الطالب الجامعي الذكية</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Cairo Font from Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#1b52a2',
+                            600: '#154285',
+                            700: '#0f3268',
+                            800: '#0a234b',
+                            900: '#0f172a',
+                        },
+                        skybrand: '#38bdf8'
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
+
+    <!-- Tamkeen Brand SVG Template (Reusable calligraphic + scientific mark) -->
+    <template id="tamkeenLogoSvg">
+        <svg viewBox="0 0 560 220" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="شعار تمكين">
+            <!-- Arabic calligraphic curve + rising scientific arrow -->
+            <path d="M475 135 C475 162, 435 162, 435 132 C435 105, 455 95, 455 115 C455 138, 415 152, 392 132 C372 115, 378 88, 362 88 C345 88, 338 145, 295 145 C265 145, 255 118, 272 102 L338 56" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M265 145 C235 158, 185 155, 168 128 C154 106, 174 84, 192 98 C206 109, 192 132, 162 152 C122 178, 62 162, 52 118 C42 74, 86 34, 145 34 C182 34, 212 46, 228 58" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Arrowhead at upper-left trajectory -->
+            <path d="M210 38 L236 62 L202 68" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Scientific atom orbit accent -->
+            <g transform="translate(262, 42)" fill="none" stroke="#38bdf8" stroke-width="4.5">
+                <ellipse cx="0" cy="0" rx="22" ry="8" transform="rotate(-25)"/>
+                <ellipse cx="0" cy="0" rx="22" ry="8" transform="rotate(35)"/>
+                <circle cx="0" cy="0" r="4" fill="#38bdf8" stroke="none"/>
+            </g>
+            <!-- Dots for ت / ي / ن -->
+            <circle cx="445" cy="72" r="7" fill="#38bdf8"/>
+            <circle cx="468" cy="72" r="7" fill="#38bdf8"/>
+            <circle cx="282" cy="172" r="7" fill="#38bdf8"/>
+            <circle cx="304" cy="172" r="7" fill="#38bdf8"/>
+            <circle cx="118" cy="108" r="7" fill="#38bdf8"/>
+        </svg>
+    </template>
+
+    <!-- Auth Overlay: Login & Signup First -->
+    <div id="authOverlay" class="fixed inset-0 bg-slate-900/85 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100 my-auto">
+            <!-- Auth Header with Tamkeen Logo -->
+            <div class="bg-gradient-to-b from-slate-900 to-brand-900 p-6 text-center text-white relative">
+                <div class="w-44 h-20 mx-auto mb-2 text-white flex items-center justify-center" data-logo-slot="auth"></div>
+                <h2 class="text-xl font-extrabold tracking-wide">منصة تمكين</h2>
+                <p class="text-xs text-slate-300 mt-1">بوابة الطالب الجامعي الذكية • دخول وإنشاء حساب</p>
+
+                <!-- Mode Switcher -->
+                <div class="flex mt-5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/60">
+                    <button type="button" id="btnTabLogin" onclick="toggleAuthMode('login')" class="flex-1 py-2.5 text-xs font-bold rounded-lg bg-brand-500 text-white shadow transition-all cursor-pointer">
+                        تسجيل الدخول
+                    </button>
+                    <button type="button" id="btnTabSignup" onclick="toggleAuthMode('signup')" class="flex-1 py-2.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer">
+                        إنشاء حساب جديد
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <!-- Alert Banner inside Auth -->
+                <div id="authErrorBox" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2">
+                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+                    <span id="authErrorText"></span>
+                </div>
+
+                <!-- Login Form (Requires Existing Account) -->
+                <form id="formLogin" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني أو الرقم الأكاديمي (12 رقماً)</label>
+                        <input type="text" id="loginIdentifier" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="مثال: alawibasil1@gmail.com أو 202610201389">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة السر</label>
+                        <input type="password" id="loginPassword" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="••••••••">
+                    </div>
+                    <div class="flex items-center justify-between pt-0.5">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" id="rememberMeCheckbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-500 focus:ring-brand-500 cursor-pointer">
+                            <span>تذكرني وحفظ بيانات التسجيل</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm rounded-xl transition-all shadow-lg shadow-brand-500/25 cursor-pointer">
+                        دخول إلى المنصة
+                    </button>
+                    <p class="text-[11px] text-slate-500 text-center leading-relaxed">
+                        يجب أن يكون لديك حساب مسجل مسبقاً. إذا لم يكن لديك حساب، انتقل إلى تبويب <button type="button" onclick="toggleAuthMode('signup')" class="text-brand-600 font-bold underline cursor-pointer">إنشاء حساب جديد</button>.
+                    </p>
+                </form>
+
+                <!-- Signup Form (Full Name, 12-Digit Academic ID Only, Phone, Email, Password) -->
+                <form id="formSignup" onsubmit="handleSignup(event)" class="space-y-3 hidden">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الرباعي</label>
+                        <input type="text" id="signupFullName" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="مثال: علوي باسل قاسم علوي علي">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الرقم الأكاديمي (12 رقماً فقط دون حروف أو رموز)</label>
+                        <input type="text" id="signupAcademicId" inputmode="numeric" maxlength="12" pattern="\d{12}" required oninput="enforceTwelveDigits(this)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tracking-wider focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="202610201389">
+                        <span id="signupAcademicHint" class="text-[10px] text-slate-400 mt-0.5 block">يُسمح بالأرقام الإنجليزية فقط (0-9) بطول 12 رقماً.</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف</label>
+                        <input type="tel" id="signupPhone" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="770000000">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="signupEmail" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="student@tamkeen.edu">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة السر</label>
+                        <input type="password" id="signupPassword" required minlength="6" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="••••••••">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm rounded-xl transition-all shadow-lg shadow-brand-500/25 mt-2 cursor-pointer">
+                        إنشاء الحساب والدخول
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden File Input for Avatar Upload -->
+    <input type="file" id="avatarFileInput" class="hidden" accept="image/*" onchange="handleAvatarChange(event)">
+
+    <!-- Mobile Top Bar -->
+    <div class="md:hidden bg-slate-900 text-white p-3.5 flex items-center justify-between border-b border-slate-800 sticky top-0 z-40">
+        <div class="flex items-center space-x-2.5 space-x-reverse">
+            <div class="w-24 h-9 text-white flex items-center" data-logo-slot="mobile"></div>
+            <span class="font-bold text-sm text-slate-200">بوابة الطالب</span>
+        </div>
+        <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" class="p-2 text-slate-300 hover:text-white focus:outline-none cursor-pointer">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-40 w-64 bg-slate-900 text-slate-300 transform translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col justify-between shadow-2xl md:shadow-none md:static shrink-0">
+        <div>
+            <!-- Desktop Brand Header -->
+            <div class="p-4 hidden md:flex flex-col items-center border-b border-slate-800">
+                <div class="w-40 h-16 text-white flex items-center justify-center" data-logo-slot="sidebar"></div>
+                <p class="text-[11px] text-slate-400 mt-1">منصة تمكين الجامعية</p>
+            </div>
+
+            <!-- Student Profile Mini Card -->
+            <div class="p-3.5 mx-3 my-4 bg-slate-800/70 rounded-2xl border border-slate-700/60 flex items-center space-x-3 space-x-reverse">
+                <div class="relative group cursor-pointer shrink-0" onclick="triggerAvatarUpload()" title="تغيير الصورة الشخصية">
+                    <img id="sidebarAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200" alt="صورة الطالب" class="w-12 h-12 rounded-full object-cover border-2 border-skybrand shadow-sm">
+                    <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                        <i class="fa-solid fa-camera text-white text-xs"></i>
+                    </div>
+                </div>
+                <div class="overflow-hidden flex-1">
+                    <div class="flex items-center justify-between gap-1">
+                        <h2 id="userDisplayName" class="text-xs font-bold text-white truncate">طالب تمكين</h2>
+                        <span id="userRoleBadge" class="text-[9px] bg-brand-500/30 text-skybrand px-1.5 py-0.5 rounded font-bold shrink-0">طالب</span>
+                    </div>
+                    <p id="userDisplayId" class="text-[11px] text-slate-400 font-mono truncate mt-0.5">202610201389</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="px-3 space-y-1">
+                <a href="#dashboard" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-white bg-brand-500 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    <span>لوحة التحكم</span>
+                </a>
+                <a href="#profile" onclick="switchTab('profile')" id="nav-profile" class="nav-item flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-user-gear w-5 text-center"></i>
+                    <span>الملف الشخصي</span>
+                </a>
+                <a href="#schedule" onclick="switchTab('schedule')" id="nav-schedule" class="nav-item flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-calendar-days w-5 text-center"></i>
+                    <span>الجدول الأسبوعي</span>
+                </a>
+                <a href="#assignments" onclick="switchTab('assignments')" id="nav-assignments" class="nav-item flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-file-signature w-5 text-center"></i>
+                    <span>التكاليف والأنشطة</span>
+                    <span id="badgeAssignCount" class="mr-auto bg-brand-500/25 text-skybrand text-[10px] px-2 py-0.5 rounded-full font-bold">2</span>
+                </a>
+                <a href="#community" onclick="switchTab('community')" id="nav-community" class="nav-item flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-comments w-5 text-center"></i>
+                    <span>مجتمع المناقشة</span>
+                </a>
+                <a href="#gpa" onclick="switchTab('gpa')" id="nav-gpa" class="nav-item flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-calculator w-5 text-center"></i>
+                    <span>حاسبة المعدل</span>
+                </a>
+                <a href="#users" onclick="switchTab('users')" id="nav-users" class="nav-item hidden flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200 font-medium text-xs sm:text-sm">
+                    <i class="fa-solid fa-users w-5 text-center"></i>
+                    <span>المستخدمون</span>
+                    <span id="navUsersCountBadge" class="mr-auto bg-brand-500/25 text-skybrand text-[10px] px-2 py-0.5 rounded-full font-bold">1</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Logout Button -->
+        <div class="p-4 border-t border-slate-800">
+            <button type="button" onclick="logout()" class="w-full flex items-center space-x-3 space-x-reverse px-4 py-2.5 rounded-xl text-slate-400 hover:bg-rose-500/10 hover:text-rose-400 transition-colors text-xs sm:text-sm font-medium cursor-pointer">
+                <i class="fa-solid fa-arrow-right-from-bracket w-5 text-center"></i>
+                <span>تسجيل الخروج</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" onclick="closeMobileMenu()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 hidden md:hidden"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <!-- Top Header -->
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+            <div class="flex items-center gap-3">
+                <h2 id="pageTitle" class="text-lg sm:text-xl font-extrabold text-slate-800">لوحة التحكم</h2>
+                <span id="headerRoleBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">طالب</span>
+            </div>
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <button type="button" id="liveDayStatusBadge" onclick="switchTab('schedule')" title="انقر للانتقال إلى الجدول الأسبوعي" class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 ml-2 animate-pulse"></span>
+                    <span id="liveDayStatusText">السبت • 08:00 ص - 04:00 م</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Sections Wrapper -->
+        <div class="p-4 sm:p-6 lg:p-8 space-y-6">
+
+            <!-- 1. DASHBOARD SECTION -->
+            <section id="section-dashboard" class="tab-content space-y-6">
+                <div class="bg-gradient-to-r from-brand-500 via-brand-600 to-brand-800 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 max-w-2xl">
+                        <span class="bg-white/15 text-white text-xs px-3 py-1 rounded-full font-semibold">منصة تمكين الجامعية</span>
+                        <h2 id="welcomeHeroName" class="text-2xl sm:text-3xl font-extrabold mt-2.5 mb-2">مرحباً بك في منصة تمكين</h2>
+                        <p class="text-slate-100 text-xs sm:text-sm leading-relaxed opacity-95">
+                            تابع جدولك الأسبوعي من السبت إلى الخميس، واطلع على التكاليف والأنشطة المعتمدة، وشارك زملاءك في مجتمع النقاش.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4 space-x-reverse">
+                        <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl font-bold">
+                            <i class="fa-solid fa-calendar-week"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">أيام الدراسة والفترات</p>
+                            <h3 class="text-lg font-extrabold text-slate-800 mt-0.5">السبت – الخميس <span class="text-xs text-slate-400 font-normal">(4 فترات / يوم)</span></h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4 space-x-reverse">
+                        <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl font-bold">
+                            <i class="fa-solid fa-file-pen"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">التكاليف والأنشطة</p>
+                            <h3 id="dashAssignmentsCount" class="text-2xl font-extrabold text-slate-800 mt-0.5">2 <span class="text-xs text-slate-400 font-normal">نشطة</span></h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4 space-x-reverse">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl font-bold">
+                            <i class="fa-solid fa-comments"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">مجتمع الطلاب</p>
+                            <h3 class="text-lg font-extrabold text-slate-800 mt-0.5">متاح للمناقشة</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-file-signature text-brand-500"></i> أحدث التكاليف والأنشطة
+                            </h3>
+                            <button type="button" onclick="switchTab('assignments')" class="text-xs font-bold text-brand-600 hover:underline cursor-pointer">عرض الكل</button>
+                        </div>
+                        <div id="dashboardAssignmentsPreview" class="space-y-2.5"></div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-comments text-brand-500"></i> آخر رسائل المجتمع
+                            </h3>
+                            <button type="button" onclick="switchTab('community')" class="text-xs font-bold text-brand-600 hover:underline cursor-pointer">فتح الدردشة</button>
+                        </div>
+                        <div id="dashboardChatPreview" class="space-y-2.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. PROFILE SECTION -->
+            <section id="section-profile" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm max-w-3xl mx-auto">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-user-gear text-brand-500"></i> تعديل الملف الشخصي والصورة الشخصية
+                        </h3>
+                        <span id="profileRoleTag" class="text-xs font-bold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200">طالب</span>
+                    </div>
+
+                    <div class="flex flex-col items-center mb-6">
+                        <div class="relative group cursor-pointer" onclick="triggerAvatarUpload()">
+                            <img id="profileAvatarPreview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200" alt="صورة الطالب" class="w-24 h-24 rounded-full object-cover border-4 border-brand-500 shadow-md">
+                            <div class="absolute inset-0 bg-black/50 rounded-full flex flex-col items-center justify-center text-white text-xs opacity-0 group-hover:opacity-100 transition">
+                                <i class="fa-solid fa-camera text-lg mb-1"></i>
+                                <span>تغيير الصورة</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">انقر على الصورة لرفع صورة شخصية جديدة من جهازك</p>
+                    </div>
+
+                    <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الرباعي</label>
+                                <input type="text" id="profName" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">الرقم الأكاديمي (12 رقماً فقط)</label>
+                                <input type="text" id="profAcademicId" inputmode="numeric" maxlength="12" pattern="\d{12}" required oninput="enforceTwelveDigits(this)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tracking-wider focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف</label>
+                                <input type="tel" id="profPhone" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+                                <input type="email" id="profEmail" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            </div>
+                        </div>
+                        <button type="submit" class="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-brand-500/20 cursor-pointer">
+                            حفظ التغييرات
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 3. WEEKLY SCHEDULE SECTION (Saturday - Thursday, 08:00 to 16:00 in 2-hour slots) -->
+            <section id="section-schedule" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800">الجدول الدراسي الأسبوعي (السبت – الخميس)</h3>
+                            <p class="text-xs text-slate-500 mt-1">مواعيد المحاضرات من الساعة 8:00 صباحاً حتى 4:00 عصراً مقسمة على ساعتين لكل محاضرة.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="btnEditScheduleModal" onclick="openScheduleModal()" class="hidden px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-brand-500/20 flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-pen-to-square"></i> تعديل وإضافة موعد للجدول (للمندوب)
+                            </button>
+                            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-print"></i> طباعة الجدول
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="scheduleReadOnlyBanner" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-slate-400"></i>
+                        <span>تعديل الجدول الأسبوعي متاح فقط لحساب مندوب الدفعة المعتمد.</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[820px] border-collapse text-center text-xs">
+                            <thead>
+                                <tr>
+                                    <th class="p-3 bg-slate-900 text-white font-bold rounded-tr-xl border border-slate-800 w-36">الفترة الزمنية (ساعتان)</th>
+                                    <th class="p-3 bg-brand-600 text-white font-bold border border-brand-700">السبت</th>
+                                    <th class="p-3 bg-slate-800 text-white font-bold border border-slate-700">الأحد</th>
+                                    <th class="p-3 bg-slate-800 text-white font-bold border border-slate-700">الإثنين</th>
+                                    <th class="p-3 bg-slate-800 text-white font-bold border border-slate-700">الثلاثاء</th>
+                                    <th class="p-3 bg-slate-800 text-white font-bold border border-slate-700">الأربعاء</th>
+                                    <th class="p-3 bg-slate-800 text-white font-bold rounded-tl-xl border border-slate-700">الخميس</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduleTableBody" class="divide-y divide-slate-200">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. ASSIGNMENTS SECTION (DELEGATE ONLY ADD/MANAGE) -->
+            <section id="section-assignments" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-4 mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800">تكاليف وأنشطة الدفعة</h3>
+                            <p class="text-xs text-slate-500 mt-1">التكاليف والأنشطة المعتمدة للدفعة ومواعيد التسليم.</p>
+                        </div>
+                        <button type="button" id="btnAddAssignmentModal" onclick="openAssignmentModal()" class="hidden px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-2 shadow-md shadow-brand-500/20 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> إضافة تكليف أو نشاط جديد
+                        </button>
+                    </div>
+
+                    <div id="studentReadOnlyNotice" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-brand-500"></i>
+                        <span>إضافة أو تعديل أو حذف التكاليف والأنشطة متاح حصرياً لمندوب الدفعة.</span>
+                    </div>
+
+                    <div id="assignmentsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. COMMUNITY CHAT SECTION -->
+            <section id="section-community" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[580px]">
+                    <div class="p-4 border-b border-slate-100 bg-slate-900 text-white rounded-t-2xl flex items-center justify-between">
+                        <div class="flex items-center space-x-3 space-x-reverse">
+                            <i class="fa-solid fa-comments text-skybrand text-xl"></i>
+                            <div>
+                                <h3 class="font-bold text-sm">مجتمع دردشة ومناقشة الطلاب</h3>
+                                <p class="text-[10px] text-slate-400">تبادل الأسئلة والملاحظات الدراسية بين طلاب الدفعة</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="chatContainer" class="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/60"></div>
+
+                    <form onsubmit="handleSendMessage(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2 rounded-b-2xl">
+                        <input type="text" id="chatInput" placeholder="اكتب رسالتك أو مناقشتك هنا..." required class="flex-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <button type="submit" class="px-5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl transition text-sm cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 6. GPA CALCULATOR SECTION -->
+            <section id="section-gpa" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <div class="border-b border-slate-100 pb-4 mb-5">
+                        <h3 class="text-lg font-bold text-slate-800">حاسبة المعدل التراكمي (GPA)</h3>
+                        <p class="text-xs text-slate-500 mt-1">احسب معدلك الفصلي والتراكمي المتوقع بسهولة.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl mb-5 border border-slate-200/70">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المعدل التراكمي السابق (من 4.00)</label>
+                            <input type="number" id="prevGpaInput" value="3.60" min="0" max="4" step="0.01" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">إجمالي الساعات السابقة المكتسبة</label>
+                            <input type="number" id="prevHoursInput" value="60" min="0" step="1" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-right text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600">
+                                    <th class="p-3 rounded-r-xl">المقرر الدراسي</th>
+                                    <th class="p-3">الساعات</th>
+                                    <th class="p-3">التقدير</th>
+                                    <th class="p-3 rounded-l-xl text-center">حذف</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gpaCourseList" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 mb-5">
+                        <button type="button" onclick="addGpaRow()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-plus text-brand-600 ml-1"></i> إضافة مقرر
+                        </button>
+                        <button type="button" onclick="calculateGpa()" class="px-6 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl transition shadow-md shadow-brand-500/20 cursor-pointer">
+                            احسب المعدل
+                        </button>
+                    </div>
+
+                    <div id="gpaResultBox" class="hidden bg-slate-900 text-white p-5 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
+                        <div>
+                            <span class="text-xs text-slate-400 block">المعدل الفصلي</span>
+                            <span id="resSemesterGpa" class="text-3xl font-extrabold text-skybrand">0.00</span>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-400 block">المعدل التراكمي</span>
+                            <span id="resCumulativeGpa" class="text-3xl font-extrabold text-emerald-400">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. DELEGATE ONLY: REGISTERED USERS LIST & COUNT -->
+            <section id="section-users" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-users text-brand-500"></i> سجل مستخدمي المنصة (خاص بمندوب الدفعة)
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">عرض إجمالي عدد المستخدمين المسجلين وأسمائهم الكاملة.</p>
+                        </div>
+                        <div class="bg-brand-50 border border-brand-200 text-brand-800 px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2">
+                            <i class="fa-solid fa-user-check text-brand-600"></i>
+                            <span>عدد المستخدمين:</span>
+                            <span id="delegateUsersTotalCount" class="text-base text-brand-600">1</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700">
+                                    <th class="p-3 rounded-r-xl font-bold">#</th>
+                                    <th class="p-3 font-bold">اسم المستخدم</th>
+                                    <th class="p-3 font-bold">الرقم الأكاديمي</th>
+                                    <th class="p-3 font-bold">البريد الإلكتروني</th>
+                                    <th class="p-3 rounded-l-xl font-bold">الصفة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="delegateUsersTableBody" class="divide-y divide-slate-100">
+                                <!-- Populated via JS for delegate only -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Delegate Modal: Add / Edit Assignment -->
+    <div id="assignmentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-100">
+            <h3 id="assignmentModalTitle" class="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn text-brand-500"></i> إضافة تكليف أو نشاط جديد
+            </h3>
+            <form onsubmit="handleSaveAssignment(event)" class="space-y-3">
+                <input type="hidden" id="assignEditId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم المادة / النشاط</label>
+                    <input type="text" id="assignCourse" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="مثال: هندسة البرمجيات">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">عنوان التكليف أو النشاط</label>
+                    <input type="text" id="assignTitle" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="مثال: تسليم التقرير الأول">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">موعد التسليم</label>
+                    <input type="datetime-local" id="assignDueDate" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl transition cursor-pointer">حفظ التكليف</button>
+                    <button type="button" onclick="closeAssignmentModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delegate Modal: Edit / Add Schedule Slot -->
+    <div id="scheduleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-100">
+            <h3 class="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-calendar-plus text-brand-500"></i> تعديل أو إضافة موعد في الجدول الأسبوعي
+            </h3>
+            <form onsubmit="handleSaveScheduleSlot(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">اليوم الدراسي</label>
+                    <select id="schedDay" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <option value="sat">السبت</option>
+                        <option value="sun">الأحد</option>
+                        <option value="mon">الإثنين</option>
+                        <option value="tue">الثلاثاء</option>
+                        <option value="wed">الأربعاء</option>
+                        <option value="thu">الخميس</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الفترة الزمنية (ساعتان)</label>
+                    <select id="schedSlot" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <option value="08-10">من 8 إلى 10 (08:00 ص - 10:00 ص)</option>
+                        <option value="10-12">من 10 إلى 12 (10:00 ص - 12:00 م)</option>
+                        <option value="12-14">من 12 إلى 2 (12:00 م - 02:00 م)</option>
+                        <option value="14-16">من 2 إلى 4 (02:00 م - 04:00 م)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم المادة / المحاضرة (اتركه فارغاً لمسح الموعد)</label>
+                    <input type="text" id="schedSubject" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="مثال: هندسة البرمجيات">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">القاعة أو المعمل</label>
+                    <input type="text" id="schedRoom" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="مثال: قاعة 102">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl transition cursor-pointer">حفظ الموعد</button>
+                    <button type="button" onclick="closeScheduleModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-5 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl z-50 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center space-x-3 space-x-reverse text-xs font-medium">
+        <i class="fa-solid fa-circle-info text-skybrand text-base"></i>
+        <span id="toastMsg">تمت العملية بنجاح!</span>
+    </div>
+
+    <script>
+        // --- 1. Delegate Credentials & Account Store ---
+        const STORAGE_KEYS = {
+            accounts: 'tamkeen_registered_accounts_v1',
+            rememberedSession: 'tamkeen_remembered_session_v1'
+        };
+
+        const DELEGATE_ACCOUNT = {
+            fullName: "علوي باسل قاسم علوي علي",
+            email: "alawibasil1@gmail.com",
+            academicId: "202610201389",
+            password: "alawi2007",
+            phone: "770000000",
+            isDelegate: true
+        };
+
+        function loadRegisteredAccounts() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.accounts);
+                if (!raw) return [{ ...DELEGATE_ACCOUNT }];
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed) || parsed.length === 0) {
+                    return [{ ...DELEGATE_ACCOUNT }];
+                }
+                const hasDelegate = parsed.some(acc => isAuthorizedDelegateAccount(acc));
+                return hasDelegate ? parsed : [{ ...DELEGATE_ACCOUNT }, ...parsed];
+            } catch (err) {
+                return [{ ...DELEGATE_ACCOUNT }];
+            }
+        }
+
+        function saveRegisteredAccounts() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(registeredAccounts));
+            } catch (err) {
+                // Ignore storage quota errors in restricted browser modes
+            }
+        }
+
+        function saveRememberedSession(account) {
+            try {
+                if (!account) return;
+                localStorage.setItem(STORAGE_KEYS.rememberedSession, JSON.stringify({
+                    email: account.email,
+                    academicId: account.academicId,
+                    password: account.password
+                }));
+            } catch (err) {
+                // Ignore storage errors
+            }
+        }
+
+        function clearRememberedSession() {
+            try {
+                localStorage.removeItem(STORAGE_KEYS.rememberedSession);
+            } catch (err) {
+                // Ignore storage errors
+            }
+        }
+
+        function restoreRememberedSession() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.rememberedSession);
+                if (!raw) return false;
+                const saved = JSON.parse(raw);
+                if (!saved || !saved.password) return false;
+
+                const matched = registeredAccounts.find(acc => {
+                    const emailOk = saved.email && acc.email.toLowerCase() === String(saved.email).toLowerCase();
+                    const idOk = saved.academicId && acc.academicId === String(saved.academicId);
+                    return (emailOk || idOk) && acc.password === saved.password;
+                });
+
+                if (!matched) return false;
+
+                const delegateAllowed = isAuthorizedDelegateAccount(matched);
+                currentUser = {
+                    ...currentUser,
+                    name: matched.fullName,
+                    academicId: matched.academicId,
+                    phone: matched.phone || '',
+                    email: matched.email,
+                    isDelegate: delegateAllowed
+                };
+
+                const idInput = document.getElementById('loginIdentifier');
+                const passInput = document.getElementById('loginPassword');
+                const remBox = document.getElementById('rememberMeCheckbox');
+                if (idInput) idInput.value = matched.email || matched.academicId;
+                if (passInput) passInput.value = matched.password;
+                if (remBox) remBox.checked = true;
+
+                const overlay = document.getElementById('authOverlay');
+                if (overlay) overlay.classList.add('hidden');
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        // Registered accounts registry (must exist to log in; signing up adds a student account)
+        let registeredAccounts = loadRegisteredAccounts();
+
+        // Strictly check if an account matches the authorized class delegate:
+        // Name: علوي باسل قاسم علوي علي | Email: alawibasil1@gmail.com | Academic ID: 202610201389
+        function isAuthorizedDelegateAccount(account) {
+            if (!account) return false;
+            const emailMatch = (account.email || '').trim().toLowerCase() === DELEGATE_ACCOUNT.email.toLowerCase();
+            const idMatch = (account.academicId || '').trim() === DELEGATE_ACCOUNT.academicId;
+            return emailMatch || idMatch;
+        }
+
+        function enforceTwelveDigits(inputEl) {
+            if (!inputEl) return;
+            const digitsOnly = inputEl.value.replace(/\D/g, '').slice(0, 12);
+            if (inputEl.value !== digitsOnly) {
+                inputEl.value = digitsOnly;
+            }
+        }
+
+        function validateTwelveDigitAcademicId(inputEl) {
+            enforceTwelveDigits(inputEl);
+            const val = inputEl ? inputEl.value.trim() : '';
+            if (!/^\d{12}$/.test(val)) {
+                showAuthError('الرقم الأكاديمي يجب أن يتكون من 12 رقماً فقط دون حروف أو رموز.');
+                showToast('الرقم الأكاديمي يجب أن يكون 12 رقماً فقط.');
+                if (inputEl) inputEl.focus();
+                return false;
+            }
+            return true;
+        }
+
+        function showAuthError(message) {
+            const box = document.getElementById('authErrorBox');
+            const text = document.getElementById('authErrorText');
+            if (text) text.innerText = message;
+            if (box) box.classList.remove('hidden');
+        }
+
+        function clearAuthError() {
+            const box = document.getElementById('authErrorBox');
+            const text = document.getElementById('authErrorText');
+            if (text) text.innerText = '';
+            if (box) box.classList.add('hidden');
+        }
+
+        function normalizeUserName(name) {
+            return (name || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه')
+                .toLowerCase();
+        }
+
+        // Active logged-in user state (defaults to non-delegate until authenticated)
+        let currentUser = {
+            name: 'طالب تمكين',
+            academicId: '202610201389',
+            phone: '770000000',
+            email: 'student@tamkeen.edu',
+            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+            isDelegate: false
+        };
+
+        // --- 2. Weekly Schedule State (Saturday - Thursday, 08:00 to 16:00 in 2-hour slots) ---
+        const SCHEDULE_DAYS = [
+            { key: 'sat', label: 'السبت' },
+            { key: 'sun', label: 'الأحد' },
+            { key: 'mon', label: 'الإثنين' },
+            { key: 'tue', label: 'الثلاثاء' },
+            { key: 'wed', label: 'الأربعاء' },
+            { key: 'thu', label: 'الخميس' }
+        ];
+
+        const TIME_SLOTS = [
+            { key: '08-10', label: 'من 8 إلى 10', sub: '08:00 ص - 10:00 ص' },
+            { key: '10-12', label: 'من 10 إلى 12', sub: '10:00 ص - 12:00 م' },
+            { key: '12-14', label: 'من 12 إلى 2', sub: '12:00 م - 02:00 م' },
+            { key: '14-16', label: 'من 2 إلى 4', sub: '02:00 م - 04:00 م' }
+        ];
+
+        let weeklySchedule = {
+            '08-10': {
+                sat: { subject: 'هندسة البرمجيات', room: 'قاعة 101' },
+                sun: { subject: 'قواعد البيانات', room: 'معمل 2' },
+                mon: { subject: 'هندسة البرمجيات', room: 'قاعة 101' },
+                tue: { subject: '', room: '' },
+                wed: { subject: 'شبكات الحاسب', room: 'قاعة 201' },
+                thu: { subject: '', room: '' }
+            },
+            '10-12': {
+                sat: { subject: 'قواعد البيانات', room: 'معمل 2' },
+                sun: { subject: 'أمن المعلومات', room: 'قاعة 203' },
+                mon: { subject: 'الذكاء الاصطناعي', room: 'معمل 1' },
+                tue: { subject: 'شبكات الحاسب', room: 'قاعة 201' },
+                wed: { subject: 'الذكاء الاصطناعي', room: 'معمل 1' },
+                thu: { subject: '', room: '' }
+            },
+            '12-14': {
+                sat: { subject: '', room: '' },
+                sun: { subject: 'الذكاء الاصطناعي', room: 'معمل 1' },
+                mon: { subject: '', room: '' },
+                tue: { subject: 'أمن المعلومات', room: 'قاعة 203' },
+                wed: { subject: 'إدارة المشاريع التقنية', room: 'قاعة 104' },
+                thu: { subject: '', room: '' }
+            },
+            '14-16': {
+                sat: { subject: 'إدارة المشاريع التقنية', room: 'قاعة 104' },
+                sun: { subject: '', room: '' },
+                mon: { subject: 'تطوير الويب المتقدم', room: 'معمل 3' },
+                tue: { subject: '', room: '' },
+                wed: { subject: 'تطوير الويب المتقدم', room: 'معمل 3' },
+                thu: { subject: '', room: '' }
+            }
+        };
+
+        // --- 3. Assignments & Community State ---
+        let assignments = [
+            { id: 1, course: 'هندسة البرمجيات', title: 'تسليم وثيقة متطلبات النظام (SRS)', dueDate: '2026-12-10T23:59' },
+            { id: 2, course: 'قواعد البيانات', title: 'نشاط عملي: تصميم المخطط العلائقي ERD', dueDate: '2026-12-14T14:00' }
+        ];
+
+        let chatMessages = [
+            {
+                id: 1,
+                sender: 'علوي باسل قاسم علوي علي',
+                text: 'أهلاً بالجميع في منصة تمكين، سيتم تحديث الجدول الأسبوعي والتكاليف هنا أولاً بأول.',
+                time: '08:30 ص',
+                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'
+            }
+        ];
+
+        const gpaScale = {
+            'A+': 4.0, 'A': 3.75, 'B+': 3.5, 'B': 3.0,
+            'C+': 2.5, 'C': 2.0, 'D+': 1.5, 'D': 1.0, 'F': 0.0
+        };
+
+        const defaultCourses = [
+            { name: 'هندسة البرمجيات', hours: 3, grade: 'A+' },
+            { name: 'قواعد البيانات', hours: 3, grade: 'A' },
+            { name: 'شبكات الحاسب', hours: 3, grade: 'B+' }
+        ];
+
+        // --- 4. Toast & Auth Mode Helpers ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMsg');
+            if (msg) msg.innerText = message;
+            if (!toast) return;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+
+        function toggleAuthMode(mode) {
+            clearAuthError();
+            const formLogin = document.getElementById('formLogin');
+            const formSignup = document.getElementById('formSignup');
+            const btnLogin = document.getElementById('btnTabLogin');
+            const btnSignup = document.getElementById('btnTabSignup');
+
+            if (mode === 'signup') {
+                formLogin.classList.add('hidden');
+                formSignup.classList.remove('hidden');
+                btnSignup.className = 'flex-1 py-2.5 text-xs font-bold rounded-lg bg-brand-500 text-white shadow transition-all cursor-pointer';
+                btnLogin.className = 'flex-1 py-2.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer';
+            } else {
+                formSignup.classList.add('hidden');
+                formLogin.classList.remove('hidden');
+                btnLogin.className = 'flex-1 py-2.5 text-xs font-bold rounded-lg bg-brand-500 text-white shadow transition-all cursor-pointer';
+                btnSignup.className = 'flex-1 py-2.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer';
+            }
+        }
+
+        // Login requires an existing account in registeredAccounts
+        function handleLogin(e) {
+            e.preventDefault();
+            clearAuthError();
+
+            const identifier = document.getElementById('loginIdentifier').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const rememberMe = Boolean(document.getElementById('rememberMeCheckbox')?.checked);
+
+            const matchedAccount = registeredAccounts.find(acc => {
+                const emailMatches = acc.email.toLowerCase() === identifier.toLowerCase();
+                const idMatches = acc.academicId === identifier;
+                return (emailMatches || idMatches) && acc.password === password;
+            });
+
+            if (!matchedAccount) {
+                showAuthError('لا يوجد حساب مطابق لهذه البيانات أو كلمة السر غير صحيحة. يرجى التأكد من وجود حساب مسبق أو إنشاء حساب جديد.');
+                return;
+            }
+
+            if (rememberMe) {
+                saveRememberedSession(matchedAccount);
+            } else {
+                clearRememberedSession();
+            }
+
+            const delegateAllowed = isAuthorizedDelegateAccount(matchedAccount);
+            currentUser = {
+                ...currentUser,
+                name: matchedAccount.fullName,
+                academicId: matchedAccount.academicId,
+                phone: matchedAccount.phone || '',
+                email: matchedAccount.email,
+                isDelegate: delegateAllowed
+            };
+
+            document.getElementById('authOverlay').classList.add('hidden');
+            updateUI();
+            showToast(delegateAllowed ? 'مرحباً بك يا علوي، تم الدخول بصلاحية مندوب الدفعة.' : 'تم تسجيل الدخول بنجاح.');
+        }
+
+        // Signup creates a new account with 12-digit academic ID (digits only)
+        function handleSignup(e) {
+            e.preventDefault();
+            clearAuthError();
+
+            const academicInput = document.getElementById('signupAcademicId');
+            if (!validateTwelveDigitAcademicId(academicInput)) {
+                return;
+            }
+
+            const fullName = document.getElementById('signupFullName').value.trim();
+            const academicId = academicInput.value.trim();
+            const phone = document.getElementById('signupPhone').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+
+            const exists = registeredAccounts.some(acc =>
+                acc.email.toLowerCase() === email.toLowerCase() || acc.academicId === academicId
+            );
+            if (exists) {
+                showAuthError('هذا البريد الإلكتروني أو الرقم الأكاديمي مسجل مسبقاً. يرجى تسجيل الدخول.');
+                return;
+            }
+
+            const duplicateName = registeredAccounts.some(acc =>
+                normalizeUserName(acc.fullName || acc.name) === normalizeUserName(fullName)
+            );
+            if (duplicateName) {
+                showAuthError('هذا الاسم مطابق لمستخدم مسجل مسبقاً. يرجى إدخال اسم مختلف لإنشاء حساب جديد.');
+                showToast('الاسم مطابق لمستخدم سابق ولا يمكن تكراره.');
+                return;
+            }
+
+            const newAccount = {
+                fullName,
+                academicId,
+                phone,
+                email,
+                password,
+                isDelegate: false
+            };
+
+            const delegateAllowed = isAuthorizedDelegateAccount(newAccount);
+            newAccount.isDelegate = delegateAllowed;
+            registeredAccounts.push(newAccount);
+            saveRegisteredAccounts();
+            saveRememberedSession(newAccount);
+
+            currentUser = {
+                ...currentUser,
+                name: fullName,
+                academicId,
+                phone,
+                email,
+                isDelegate: delegateAllowed
+            };
+
+            document.getElementById('authOverlay').classList.add('hidden');
+            updateUI();
+            showToast('تم إنشاء الحساب وتسجيل الدخول بنجاح.');
+        }
+
+        function logout() {
+            clearRememberedSession();
+            const passInput = document.getElementById('loginPassword');
+            if (passInput) passInput.value = '';
+            const overlay = document.getElementById('authOverlay');
+            if (overlay) overlay.classList.remove('hidden');
+            toggleAuthMode('login');
+            showToast('تم تسجيل الخروج.');
+        }
+
+        // --- 5. Profile & UI Sync ---
+        function updateUI() {
+            const delegateAllowed = isAuthorizedDelegateAccount({
+                fullName: currentUser.name,
+                academicId: currentUser.academicId,
+                email: currentUser.email
+            });
+            currentUser.isDelegate = delegateAllowed;
+
+            const roleLabel = currentUser.isDelegate ? 'مندوب الدفعة' : 'طالب';
+
+            document.getElementById('userDisplayName').innerText = currentUser.name;
+            document.getElementById('userDisplayId').innerText = currentUser.academicId;
+            document.getElementById('userRoleBadge').innerText = roleLabel;
+            document.getElementById('headerRoleBadge').innerText = roleLabel;
+            document.getElementById('profileRoleTag').innerText = roleLabel;
+            document.getElementById('welcomeHeroName').innerText = `أهلاً بك، ${currentUser.name}`;
+
+            document.getElementById('sidebarAvatar').src = currentUser.avatar;
+            document.getElementById('profileAvatarPreview').src = currentUser.avatar;
+
+            document.getElementById('profName').value = currentUser.name;
+            document.getElementById('profAcademicId').value = currentUser.academicId;
+            document.getElementById('profPhone').value = currentUser.phone;
+            document.getElementById('profEmail').value = currentUser.email;
+
+            const btnAddAssign = document.getElementById('btnAddAssignmentModal');
+            const studentNotice = document.getElementById('studentReadOnlyNotice');
+            const btnEditSched = document.getElementById('btnEditScheduleModal');
+            const schedBanner = document.getElementById('scheduleReadOnlyBanner');
+            const navUsers = document.getElementById('nav-users');
+            const sectionUsers = document.getElementById('section-users');
+
+            if (currentUser.isDelegate) {
+                btnAddAssign.classList.remove('hidden');
+                studentNotice.classList.add('hidden');
+                btnEditSched.classList.remove('hidden');
+                schedBanner.classList.add('hidden');
+                if (navUsers) navUsers.classList.remove('hidden');
+                renderDelegateUsersDirectory();
+            } else {
+                btnAddAssign.classList.add('hidden');
+                studentNotice.classList.remove('hidden');
+                btnEditSched.classList.add('hidden');
+                schedBanner.classList.remove('hidden');
+                if (navUsers) navUsers.classList.add('hidden');
+                if (sectionUsers && !sectionUsers.classList.contains('hidden')) {
+                    switchTab('dashboard');
+                }
+            }
+
+            renderSchedule();
+            updateLiveDayScheduleBanner();
+            renderAssignments();
+            renderChat();
+        }
+
+        // Render registered users count and names strictly for the class delegate
+        function renderDelegateUsersDirectory() {
+            const tbody = document.getElementById('delegateUsersTableBody');
+            const totalEl = document.getElementById('delegateUsersTotalCount');
+            const badgeEl = document.getElementById('navUsersCountBadge');
+
+            if (!currentUser.isDelegate) {
+                if (tbody) tbody.innerHTML = '';
+                return;
+            }
+
+            const totalUsers = registeredAccounts.length;
+            if (totalEl) totalEl.innerText = String(totalUsers);
+            if (badgeEl) badgeEl.innerText = String(totalUsers);
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+            registeredAccounts.forEach((acc, idx) => {
+                const displayName = acc.fullName || acc.name || 'مستخدم';
+                const isDel = isAuthorizedDelegateAccount(acc);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors';
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-400">${idx + 1}</td>
+                    <td class="p-3 font-bold text-slate-800">${displayName}</td>
+                    <td class="p-3 font-mono text-slate-600">${acc.academicId || '-'}</td>
+                    <td class="p-3 text-slate-600">${acc.email || '-'}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isDel ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-700'}">
+                            ${isDel ? 'مندوب الدفعة' : 'طالب'}
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function triggerAvatarUpload() {
+            document.getElementById('avatarFileInput').click();
+        }
+
+        function handleAvatarChange(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                currentUser.avatar = evt.target.result;
+                updateUI();
+                showToast('تم تحديث الصورة الشخصية بنجاح.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleUpdateProfile(e) {
+            e.preventDefault();
+            const academicInput = document.getElementById('profAcademicId');
+            if (!validateTwelveDigitAcademicId(academicInput)) {
+                return;
+            }
+
+            const updatedName = document.getElementById('profName').value.trim();
+            const updatedAcademicId = academicInput.value.trim();
+            const updatedPhone = document.getElementById('profPhone').value.trim();
+            const updatedEmail = document.getElementById('profEmail').value.trim();
+
+            const nameTakenByOther = registeredAccounts.some(acc =>
+                normalizeUserName(acc.fullName || acc.name) === normalizeUserName(updatedName) &&
+                acc.academicId !== currentUser.academicId &&
+                acc.email.toLowerCase() !== currentUser.email.toLowerCase()
+            );
+            if (nameTakenByOther) {
+                showToast('هذا الاسم مستخدم مسبقاً من قِبل حساب آخر.');
+                return;
+            }
+
+            currentUser.name = updatedName;
+            currentUser.academicId = updatedAcademicId;
+            currentUser.phone = updatedPhone;
+            currentUser.email = updatedEmail;
+            currentUser.isDelegate = isAuthorizedDelegateAccount({
+                fullName: currentUser.name,
+                academicId: currentUser.academicId,
+                email: currentUser.email
+            });
+
+            registeredAccounts = registeredAccounts.map(acc => {
+                if (acc.academicId === updatedAcademicId || acc.email.toLowerCase() === updatedEmail.toLowerCase()) {
+                    return {
+                        ...acc,
+                        fullName: updatedName,
+                        academicId: updatedAcademicId,
+                        phone: updatedPhone,
+                        email: updatedEmail,
+                        isDelegate: currentUser.isDelegate
+                    };
+                }
+                return acc;
+            });
+            saveRegisteredAccounts();
+
+            try {
+                if (localStorage.getItem(STORAGE_KEYS.rememberedSession)) {
+                    const existingSaved = JSON.parse(localStorage.getItem(STORAGE_KEYS.rememberedSession));
+                    saveRememberedSession({
+                        email: updatedEmail,
+                        academicId: updatedAcademicId,
+                        password: existingSaved?.password || ''
+                    });
+                }
+            } catch (err) {
+                // Ignore storage errors
+            }
+
+            updateUI();
+            showToast('تم حفظ بيانات الملف الشخصي بنجاح.');
+        }
+
+        // --- 6. Weekly Schedule Rendering & Delegate Editing ---
+        function renderSchedule() {
+            const tbody = document.getElementById('scheduleTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            TIME_SLOTS.forEach(slot => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/70 transition-colors';
+
+                let cellsHtml = `
+                    <td class="p-3 bg-slate-50 font-bold text-slate-700 border border-slate-200 align-middle">
+                        <div>${slot.label}</div>
+                        <div class="text-[10px] text-slate-400 font-normal mt-0.5">${slot.sub}</div>
+                    </td>
+                `;
+
+                SCHEDULE_DAYS.forEach(day => {
+                    const entry = (weeklySchedule[slot.key] && weeklySchedule[slot.key][day.key]) || { subject: '', room: '' };
+                    const hasClass = Boolean(entry.subject && entry.subject.trim());
+                    const editBtnHtml = currentUser.isDelegate
+                        ? `<button type="button" onclick="openScheduleModal('${day.key}', '${slot.key}')" class="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand-600 hover:text-brand-800 bg-white px-2 py-0.5 rounded border border-brand-200 cursor-pointer">
+                               <i class="fa-solid fa-pen"></i> تعديل
+                           </button>`
+                        : '';
+
+                    if (hasClass) {
+                        cellsHtml += `
+                            <td class="p-2.5 bg-brand-50/70 border border-slate-200 align-middle">
+                                <div class="font-bold text-brand-900 text-xs">${entry.subject}</div>
+                                ${entry.room ? `<div class="text-[10px] text-brand-600 mt-0.5">${entry.room}</div>` : ''}
+                                ${editBtnHtml}
+                            </td>
+                        `;
+                    } else {
+                        cellsHtml += `
+                            <td class="p-2.5 bg-white border border-slate-200 text-slate-300 align-middle">
+                                <div>—</div>
+                                ${editBtnHtml}
+                            </td>
+                        `;
+                    }
+                });
+
+                tr.innerHTML = cellsHtml;
+                tbody.appendChild(tr);
+            });
+            updateLiveDayScheduleBanner();
+        }
+
+        function getDayScheduleSummary(dayKey) {
+            const items = [];
+            TIME_SLOTS.forEach(slot => {
+                const entry = (weeklySchedule[slot.key] && weeklySchedule[slot.key][dayKey]) || { subject: '', room: '' };
+                if (entry.subject && entry.subject.trim()) {
+                    items.push(`${slot.label} (${entry.subject.trim()})`);
+                }
+            });
+            return items;
+        }
+
+        function getActiveSlotForCurrentHour(hour24) {
+            if (hour24 >= 8 && hour24 < 10) return 'من 8 إلى 10';
+            if (hour24 >= 10 && hour24 < 12) return 'من 10 إلى 12';
+            if (hour24 >= 12 && hour24 < 14) return 'من 12 إلى 2';
+            if (hour24 >= 14 && hour24 < 16) return 'من 2 إلى 4';
+            return null;
+        }
+
+        function updateLiveDayScheduleBanner() {
+            const badgeTextEl = document.getElementById('liveDayStatusText');
+            const badgeEl = document.getElementById('liveDayStatusBadge');
+            if (!badgeTextEl || !badgeEl) return;
+
+            const now = new Date();
+            const jsDay = now.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+            const dayIndexMap = { 6: 0, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 0 };
+            const currentIdx = dayIndexMap[jsDay] ?? 0;
+
+            const currentDay = SCHEDULE_DAYS[currentIdx];
+
+            const currentClasses = getDayScheduleSummary(currentDay.key);
+            const activeSlotLabel = getActiveSlotForCurrentHour(now.getHours());
+
+            let activeSubjectInfo = 'خارج أوقات المحاضرات (08:00 ص - 04:00 م)';
+            if (activeSlotLabel) {
+                const matchedSlot = TIME_SLOTS.find(s => s.label === activeSlotLabel);
+                const slotEntry = matchedSlot && weeklySchedule[matchedSlot.key] && weeklySchedule[matchedSlot.key][currentDay.key];
+                if (slotEntry && slotEntry.subject && slotEntry.subject.trim()) {
+                    activeSubjectInfo = `${activeSlotLabel}: ${slotEntry.subject.trim()}`;
+                } else {
+                    activeSubjectInfo = `${activeSlotLabel}: فترة فراغ`;
+                }
+            } else if (currentClasses.length > 0) {
+                activeSubjectInfo = `${currentClasses.length} محاضرات اليوم`;
+            }
+
+            badgeTextEl.innerText = `${currentDay.label} • ${activeSubjectInfo}`;
+            badgeEl.title = `جدول ${currentDay.label}: ${currentClasses.length ? currentClasses.join(' | ') : 'لا توجد محاضرات'} (انقر لفتح الجدول)`;
+        }
+
+        function openScheduleModal(dayKey = 'sat', slotKey = '08-10') {
+            if (!currentUser.isDelegate) {
+                showToast('تعديل الجدول مخصص لمندوب الدفعة فقط.');
+                return;
+            }
+            const daySelect = document.getElementById('schedDay');
+            const slotSelect = document.getElementById('schedSlot');
+            daySelect.value = dayKey;
+            slotSelect.value = slotKey;
+
+            const currentEntry = (weeklySchedule[slotKey] && weeklySchedule[slotKey][dayKey]) || { subject: '', room: '' };
+            document.getElementById('schedSubject').value = currentEntry.subject || '';
+            document.getElementById('schedRoom').value = currentEntry.room || '';
+
+            document.getElementById('scheduleModal').classList.remove('hidden');
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('scheduleModal').classList.add('hidden');
+        }
+
+        function handleSaveScheduleSlot(e) {
+            e.preventDefault();
+            if (!currentUser.isDelegate) {
+                showToast('غير مسموح بتعديل الجدول لغير مندوب الدفعة.');
+                return;
+            }
+
+            const dayKey = document.getElementById('schedDay').value;
+            const slotKey = document.getElementById('schedSlot').value;
+            const subject = document.getElementById('schedSubject').value.trim();
+            const room = document.getElementById('schedRoom').value.trim();
+
+            if (!weeklySchedule[slotKey]) weeklySchedule[slotKey] = {};
+            weeklySchedule[slotKey][dayKey] = { subject, room };
+
+            closeScheduleModal();
+            renderSchedule();
+            showToast('تم تحديث موعد الجدول الأسبوعي بنجاح.');
+        }
+
+        // --- 7. Delegate Assignments CRUD ---
+        function renderAssignments() {
+            const count = assignments.length;
+            document.getElementById('badgeAssignCount').innerText = String(count);
+            document.getElementById('dashAssignmentsCount').innerHTML = `${count} <span class="text-xs text-slate-400 font-normal">نشطة</span>`;
+
+            const grid = document.getElementById('assignmentsGrid');
+            const dashPreview = document.getElementById('dashboardAssignmentsPreview');
+            grid.innerHTML = '';
+            dashPreview.innerHTML = '';
+
+            assignments.forEach(item => {
+                const actionsHtml = currentUser.isDelegate
+                    ? `<div class="flex items-center gap-1.5">
+                           <button type="button" onclick="openAssignmentModal(${item.id})" class="p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition cursor-pointer" title="تعديل">
+                               <i class="fa-solid fa-pen-to-square text-xs"></i>
+                           </button>
+                           <button type="button" onclick="deleteAssignment(${item.id})" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="حذف">
+                               <i class="fa-solid fa-trash-can text-xs"></i>
+                           </button>
+                       </div>`
+                    : '';
+
+                const card = document.createElement('div');
+                card.className = 'p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-start justify-between gap-3';
+                card.innerHTML = `
+                    <div>
+                        <span class="px-2.5 py-0.5 bg-brand-50 text-brand-700 font-bold rounded text-[10px] border border-brand-100">${item.course}</span>
+                        <h4 class="font-bold text-sm text-slate-800 mt-2">${item.title}</h4>
+                        <p class="text-xs text-slate-500 mt-1"><i class="fa-regular fa-clock ml-1"></i> التسليم: ${item.dueDate.replace('T', ' ')}</p>
+                    </div>
+                    ${actionsHtml}
+                `;
+                grid.appendChild(card);
+            });
+
+            assignments.slice(-2).forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded">${item.course}</span>
+                        <p class="text-xs font-bold text-slate-800 truncate mt-1">${item.title}</p>
+                    </div>
+                    <span class="text-[11px] text-slate-400 shrink-0">${item.dueDate.split('T')[0]}</span>
+                `;
+                dashPreview.appendChild(row);
+            });
+        }
+
+        function openAssignmentModal(editId = null) {
+            if (!currentUser.isDelegate) {
+                showToast('إضافة أو تعديل التكاليف مخصص لمندوب الدفعة فقط.');
+                return;
+            }
+            const modalTitle = document.getElementById('assignmentModalTitle');
+            const idInput = document.getElementById('assignEditId');
+            const courseInput = document.getElementById('assignCourse');
+            const titleInput = document.getElementById('assignTitle');
+            const dueInput = document.getElementById('assignDueDate');
+
+            if (editId !== null) {
+                const found = assignments.find(a => a.id === editId);
+                if (found) {
+                    modalTitle.innerHTML = '<i class="fa-solid fa-pen text-brand-500"></i> تعديل التكليف أو النشاط';
+                    idInput.value = found.id;
+                    courseInput.value = found.course;
+                    titleInput.value = found.title;
+                    dueInput.value = found.dueDate;
+                }
+            } else {
+                modalTitle.innerHTML = '<i class="fa-solid fa-bullhorn text-brand-500"></i> إضافة تكليف أو نشاط جديد';
+                idInput.value = '';
+                courseInput.value = '';
+                titleInput.value = '';
+                dueInput.value = '';
+            }
+
+            document.getElementById('assignmentModal').classList.remove('hidden');
+        }
+
+        function closeAssignmentModal() {
+            document.getElementById('assignmentModal').classList.add('hidden');
+        }
+
+        function handleSaveAssignment(e) {
+            e.preventDefault();
+            if (!currentUser.isDelegate) {
+                showToast('عذراً، هذه الصلاحية خاصة بمندوب الدفعة فقط.');
+                return;
+            }
+
+            const editId = document.getElementById('assignEditId').value;
+            const course = document.getElementById('assignCourse').value.trim();
+            const title = document.getElementById('assignTitle').value.trim();
+            const dueDate = document.getElementById('assignDueDate').value;
+
+            if (editId) {
+                assignments = assignments.map(a => a.id === Number(editId) ? { ...a, course, title, dueDate } : a);
+                showToast('تم تحديث التكليف بنجاح.');
+            } else {
+                assignments.push({ id: Date.now(), course, title, dueDate });
+                showToast('تمت إضافة التكليف أو النشاط بنجاح.');
+            }
+
+            closeAssignmentModal();
+            renderAssignments();
+        }
+
+        function deleteAssignment(id) {
+            if (!currentUser.isDelegate) {
+                showToast('حذف التكاليف مخصص لمندوب الدفعة فقط.');
+                return;
+            }
+            assignments = assignments.filter(a => a.id !== id);
+            renderAssignments();
+            showToast('تم حذف التكليف.');
+        }
+
+        // --- 8. Community Chat ---
+        function renderChat() {
+            const container = document.getElementById('chatContainer');
+            const dashPreview = document.getElementById('dashboardChatPreview');
+            container.innerHTML = '';
+            dashPreview.innerHTML = '';
+
+            chatMessages.forEach(msg => {
+                const isMe = msg.sender === currentUser.name;
+                const bubble = document.createElement('div');
+                bubble.className = `flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''}`;
+                bubble.innerHTML = `
+                    <img src="${msg.avatar}" alt="${msg.sender}" class="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0">
+                    <div class="max-w-[75%] p-3 rounded-2xl text-xs ${isMe ? 'bg-brand-500 text-white rounded-tr-none' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none'} shadow-sm">
+                        <div class="flex items-center justify-between gap-3 mb-1">
+                            <span class="font-bold ${isMe ? 'text-brand-100' : 'text-slate-700'}">${msg.sender}</span>
+                            <span class="text-[10px] opacity-75">${msg.time}</span>
+                        </div>
+                        <p class="leading-relaxed">${msg.text}</p>
+                    </div>
+                `;
+                container.appendChild(bubble);
+            });
+            container.scrollTop = container.scrollHeight;
+
+            chatMessages.slice(-2).forEach(msg => {
+                const row = document.createElement('div');
+                row.className = 'p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-start justify-between gap-2';
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold text-slate-700">${msg.sender}</span>
+                        <p class="text-xs text-slate-600 truncate mt-0.5">${msg.text}</p>
+                    </div>
+                    <span class="text-[10px] text-slate-400 shrink-0">${msg.time}</span>
+                `;
+                dashPreview.appendChild(row);
+            });
+        }
+
+        function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const timeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+            chatMessages.push({
+                id: Date.now(),
+                sender: currentUser.name,
+                text,
+                time: timeStr,
+                avatar: currentUser.avatar
+            });
+
+            input.value = '';
+            renderChat();
+        }
+
+        // --- 9. GPA Calculator ---
+        function renderGpaRows() {
+            const tbody = document.getElementById('gpaCourseList');
+            tbody.innerHTML = '';
+            defaultCourses.forEach(c => appendGpaRow(c.name, c.hours, c.grade));
+        }
+
+        function appendGpaRow(name = 'مقرر جديد', hours = 3, grade = 'A') {
+            const tbody = document.getElementById('gpaCourseList');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="p-2.5"><input type="text" value="${name}" class="gpa-name w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none"></td>
+                <td class="p-2.5"><input type="number" value="${hours}" min="1" max="8" class="gpa-hours w-20 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-center font-bold focus:outline-none"></td>
+                <td class="p-2.5">
+                    <select class="gpa-grade p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:outline-none">
+                        ${Object.keys(gpaScale).map(g => `<option value="${g}" ${g === grade ? 'selected' : ''}>${g}</option>`).join('')}
+                    </select>
+                </td>
+                <td class="p-2.5 text-center">
+                    <button type="button" onclick="this.closest('tr').remove()" class="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function addGpaRow() {
+            appendGpaRow();
+        }
+
+        function calculateGpa() {
+            const hoursInputs = document.querySelectorAll('.gpa-hours');
+            const gradeInputs = document.querySelectorAll('.gpa-grade');
+            let semHours = 0;
+            let semPoints = 0;
+
+            for (let i = 0; i < hoursInputs.length; i++) {
+                const h = parseFloat(hoursInputs[i].value) || 0;
+                const g = gpaScale[gradeInputs[i].value] ?? 0;
+                semHours += h;
+                semPoints += h * g;
+            }
+
+            if (semHours === 0) {
+                showToast('يرجى إدخال عدد ساعات صحيح للمقررات.');
+                return;
+            }
+
+            const semGpa = semPoints / semHours;
+            const prevGpa = parseFloat(document.getElementById('prevGpaInput').value) || 0;
+            const prevHours = parseFloat(document.getElementById('prevHoursInput').value) || 0;
+            const totalHours = prevHours + semHours;
+            const cumGpa = totalHours > 0 ? ((prevGpa * prevHours) + semPoints) / totalHours : semGpa;
+
+            document.getElementById('resSemesterGpa').innerText = semGpa.toFixed(2);
+            document.getElementById('resCumulativeGpa').innerText = cumGpa.toFixed(2);
+            document.getElementById('gpaResultBox').classList.remove('hidden');
+            showToast('تم حساب المعدل بنجاح.');
+        }
+
+        // --- 10. Navigation & Logo Hydration ---
+        function switchTab(tabId) {
+            if (tabId === 'users' && !currentUser.isDelegate) {
+                showToast('هذه القائمة مخصصة لمندوب الدفعة فقط.');
+                tabId = 'dashboard';
+            }
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-brand-500', 'text-white');
+                el.classList.add('text-slate-400', 'hover:bg-slate-800', 'hover:text-slate-200');
+            });
+
+            const sec = document.getElementById(`section-${tabId}`);
+            if (sec) sec.classList.remove('hidden');
+
+            const nav = document.getElementById(`nav-${tabId}`);
+            if (nav) {
+                nav.classList.add('bg-brand-500', 'text-white');
+                nav.classList.remove('text-slate-400', 'hover:bg-slate-800', 'hover:text-slate-200');
+            }
+
+            const titles = {
+                dashboard: 'لوحة التحكم',
+                profile: 'الملف الشخصي',
+                schedule: 'الجدول الأسبوعي',
+                assignments: 'التكاليف والأنشطة',
+                community: 'مجتمع المناقشة',
+                gpa: 'حاسبة المعدل',
+                users: 'المستخدمون'
+            };
+            document.getElementById('pageTitle').innerText = titles[tabId] || 'منصة تمكين';
+            if (tabId === 'users' && currentUser.isDelegate) {
+                renderDelegateUsersDirectory();
+            }
+            closeMobileMenu();
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('translate-x-full');
+            document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+        }
+
+        function closeMobileMenu() {
+            document.getElementById('sidebar').classList.add('translate-x-full');
+            document.getElementById('sidebarBackdrop').classList.add('hidden');
+        }
+
+        function hydrateLogos() {
+            const tpl = document.getElementById('tamkeenLogoSvg');
+            if (!tpl) return;
+            document.querySelectorAll('[data-logo-slot]').forEach(slot => {
+                slot.innerHTML = '';
+                slot.appendChild(tpl.content.cloneNode(true));
+            });
+        }
+
+        window.onload = function() {
+            hydrateLogos();
+            renderGpaRows();
+            restoreRememberedSession();
+            updateUI();
+            setInterval(updateLiveDayScheduleBanner, 60000);
+        };
+    </script>
+</body>
+</html>
